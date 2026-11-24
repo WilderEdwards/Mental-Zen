@@ -29,7 +29,12 @@
     {
       "source": "functions",
       "codebase": "default",
+<<<<<<< HEAD
+      "runtime": "nodejs20",
+      "ignore": ["node_modules", ".git", "*.log"]
+=======
       "ignore": ["node_modules", "*.test.js", ".git", "*.log"]
+>>>>>>> 39a1ae8c698e2483bd760366c1dccffdc9036f6d
     }
   ],
   "emulators": {

@@ -46,3 +46,18 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Firebase tooling
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+pubspec.lock.bak
+android/app/google-services.json
+functions/.secret.local
+functions/.env
+
+# Node dependencies for the rules suite and the functions
+functions/node_modules/
+rules-test/node_modules/
+**/node_modules/

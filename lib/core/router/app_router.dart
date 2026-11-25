@@ -46,6 +46,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (!isSignedIn && !isPublic) {
         return '/sign-in';
       }
+      // A restored session should not sit on the welcome screen.
+      if (isSignedIn && path == '/') {
+        return '/today';
+      }
       return null;
     },
     routes: [

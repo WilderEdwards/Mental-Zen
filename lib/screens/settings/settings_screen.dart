@@ -1,0 +1,234 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:mental_zen/core/firebase/firebase_bootstrap.dart';
+import 'package:mental_zen/core/theme/app_theme.dart';
+import 'package:mental_zen/core/widgets/page_header.dart';
+import 'package:mental_zen/providers/app_providers.dart';
+
+/// Wireframe 10: Profile & Preferences ("Your preferences").
+/// Includes name entry for personalized greetings, clean headings without junk
+/// description sentences, and no redundant "Back to Today" bottom button.
+class SettingsScreen extends ConsumerStatefulWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  late final TextEditingController _nameController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(
+      text: ref.read(authProvider).user?.name ?? 'Adi',
+    );
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.background,
+        title: Text(
+          'Delete account?',
+          style: Theme.of(ctx).textTheme.titleLarge,
+        ),
+        content: Text(
+          'This permanently deletes your account, mood logs, journal entries, and reminders.',
+          style: Theme.of(ctx).textTheme.bodyMedium,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.secondary,
+            ),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await ref.read(authProvider.notifier).deleteAccount();
+    if (context.mounted) {
+      context.go('/');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = ref.watch(authProvider).user;
+    final remote = ref.watch(remoteConfigProvider);
+    final remState = ref.watch(remindersProvider);
+    final analyticsLog = ref.watch(analyticsLogProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: Column(
+          children: [
+            PageHeader(
+              title: 'Profile',
+              helpTitle: 'Profile & Preferences',
+              helpText:
+                  'Set your name for greetings, manage AI reflection consent and notifications, or sign out and delete your account.',
+              onBack: () => context.pop(),
+            ),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                children: [
+                  Text(
+                    'Name',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.words,
+                    decoration: const InputDecoration(
+                      hintText: 'Your name',
+                    ),
+                    onChanged: (val) => ref
+                        .read(authProvider.notifier)
+                        .updatePreferences(name: val),
+                  ),
+                  const SizedBox(height: 18),
+                  const Divider(),
+                  const SizedBox(height: 12),
+
+                  Text(
+                    'Privacy',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: user?.aiConsent ?? true,
+                    activeThumbColor: AppColors.secondary,
+                    onChanged: (v) => ref
+                        .read(authProvider.notifier)
+                        .updatePreferences(aiConsent: v),
+                    title: const Text('AI reflection prompt'),
+                  ),
+                  const Divider(),
+                  const SizedBox(height: 12),
+
+                  Text(
+                    'Notifications',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: remState.notificationPermissionGranted,
+                    activeThumbColor: AppColors.secondary,
+                    onChanged: (v) => ref
+                        .read(remindersProvider.notifier)
+                        .setPermissionGranted(v),
+                    title: const Text('Notification permission'),
+                  ),
+                  Text(
+                    'Quiet hours: ${user?.quietHoursStart ?? 22}:00–${user?.quietHoursEnd ?? 7}:00 · Cap: ${user?.dailyReminderCap ?? 2}/day',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 14),
+                  const Divider(),
+                  const SizedBox(height: 12),
+
+                  Text(
+                    'Firebase & demo',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    FirebaseBootstrap.statusMessage,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: remote.aiPromptEnabled,
+                    activeThumbColor: AppColors.secondary,
+                    onChanged: (v) => ref
+                        .read(remoteConfigProvider.notifier)
+                        .toggleAiPrompt(v),
+                    title: const Text('Remote Config: AI prompt'),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      ref.read(moodsProvider.notifier).simulateNextSaveFailure =
+                          true;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Next mood save will fail so you can demo retry.',
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Simulate next mood save failure'),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Crashlytics test hook ready (connect Firebase to send crash).',
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Test Crashlytics'),
+                  ),
+                  if (analyticsLog.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Analytics log',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 4),
+                    ...analyticsLog.take(4).map(
+                          (e) => Text(
+                            e,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ),
+                  ],
+                  const SizedBox(height: 22),
+                  OutlinedButton(
+                    onPressed: () {
+                      ref.read(authProvider.notifier).signOut();
+                      context.go('/');
+                    },
+                    child: const Text('Sign out'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton(
+                    onPressed: () => _confirmDeleteAccount(context),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.secondary,
+                      side: const BorderSide(color: AppColors.secondary),
+                    ),
+                    child: const Text('Delete account'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,123 @@
+rules_version = '2';
+
+// ============================================================================
+// Mental Zen — Cloud Firestore Security Rules
+// ============================================================================
+// Private by default: every document lives under users/{uid} and only the
+// signed-in owner can read or write it. Anything not matched below is denied.
+// Field validation mirrors the Dart models in lib/models/.
+// Account deletion goes through the deleteUserAccount Cloud Function (Admin
+// SDK), so clients never need to delete their own profile document.
+// ============================================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function onlyKeys(allowed) {
+      return request.resource.data.keys().hasOnly(allowed);
+    }
+
+    function isShortString(value, maxLen) {
+      return value is string && value.size() <= maxLen;
+    }
+
+    // users/{uid} -> UserProfile
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validProfile();
+      allow delete: if false;
+
+      function validProfile() {
+        let d = request.resource.data;
+        return onlyKeys(['name', 'timezone', 'aiConsent', 'remindersEnabled',
+                         'quietHoursStart', 'quietHoursEnd', 'dailyReminderCap',
+                         'hasCompletedSetup', 'avatarUrl', 'fcmToken'])
+          && isShortString(d.name, 60)
+          && isShortString(d.timezone, 64)
+          && d.aiConsent is bool
+          && d.remindersEnabled is bool
+          && d.quietHoursStart is int && d.quietHoursStart >= 0 && d.quietHoursStart <= 23
+          && d.quietHoursEnd is int && d.quietHoursEnd >= 0 && d.quietHoursEnd <= 23
+          && d.dailyReminderCap is int && d.dailyReminderCap >= 0 && d.dailyReminderCap <= 10
+          && d.hasCompletedSetup is bool
+          && (!('avatarUrl' in d) || d.avatarUrl == null || isShortString(d.avatarUrl, 2048))
+          && (!('fcmToken' in d) || d.fcmToken == null || isShortString(d.fcmToken, 4096));
+      }
+
+      // users/{uid}/moods/{localDate} -> MoodEntry (one per local day)
+      match /moods/{localDate} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && onlyKeys(['localDate', 'rating', 'timezone', 'updatedAt', 'note'])
+          && request.resource.data.localDate == localDate
+          && localDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && isShortString(request.resource.data.timezone, 64)
+          && isShortString(request.resource.data.updatedAt, 40)
+          && (!('note' in request.resource.data)
+              || isShortString(request.resource.data.note, 500));
+      }
+
+      // users/{uid}/journal/{entryId} -> JournalEntry
+      match /journal/{entryId} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && validEntry()
+          && request.resource.data.revision == 1;
+        // Revisions only move forward (optimistic concurrency).
+        allow update: if isOwner(uid) && validEntry()
+          && request.resource.data.revision >= resource.data.revision;
+
+        function validEntry() {
+          let d = request.resource.data;
+          return onlyKeys(['title', 'body', 'tags', 'revision', 'updatedAt', 'deletedAt'])
+            && isShortString(d.title, 120)
+            && isShortString(d.body, 5000)
+            && d.tags is list && d.tags.size() <= 5
+            && d.revision is int
+            && isShortString(d.updatedAt, 40)
+            && (d.deletedAt == null || isShortString(d.deletedAt, 40));
+        }
+      }
+
+      // users/{uid}/reminders/{reminderId} -> ReminderItem
+      match /reminders/{reminderId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && onlyKeys(['title', 'localDate', 'hour', 'minute', 'enabled', 'type', 'repeatDaily'])
+          && isShortString(request.resource.data.title, 80)
+          && request.resource.data.hour is int
+          && request.resource.data.hour >= 0 && request.resource.data.hour <= 23
+          && request.resource.data.minute is int
+          && request.resource.data.minute >= 0 && request.resource.data.minute <= 59
+          && request.resource.data.enabled is bool
+          && request.resource.data.type in ['mood', 'journal']
+          && request.resource.data.repeatDaily is bool;
+      }
+
+      // users/{uid}/savedResources/{resourceId}
+      match /savedResources/{resourceId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && onlyKeys(['savedAt'])
+          && isShortString(request.resource.data.savedAt, 40);
+      }
+
+      // users/{uid}/insights/{period} — written only by Cloud Functions.
+      match /insights/{period} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    // Reviewed support resources: readable by signed-in users, admin-written.
+    match /resources/{resourceId} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+  }
+}

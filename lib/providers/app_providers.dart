@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:mental_zen/models/journal_entry.dart';
 import 'package:mental_zen/models/mood_entry.dart';
 import 'package:mental_zen/models/reflection_prompt.dart';
@@ -274,6 +275,55 @@ class AuthNotifier extends StateNotifier<AuthState> {
     return true;
   }
 
+  // google sign in, then hand the google token to firebase auth
+  bool _googleReady = false;
+
+  Future<bool> signInWithGoogle() async {
+    if (!UserDataStore.isLive) {
+      state = const AuthState(errorMessage: 'Google sign-in needs Firebase.');
+      return false;
+    }
+    state = const AuthState(isLoading: true);
+    try {
+      if (!_googleReady) {
+        // web client id from google-services.json (client_type 3)
+        await GoogleSignIn.instance.initialize(
+          serverClientId:
+              '697096942739-rb8cr2glhvh62bjomui31esk0cgobmrc.apps.googleusercontent.com',
+        );
+        _googleReady = true;
+      }
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        state = const AuthState(
+          errorMessage: 'Google did not send a sign-in token. Try again.',
+        );
+        return false;
+      }
+      final cred = await FirebaseAuth.instance.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: idToken),
+      );
+      final profile = await _loadProfile(cred.user!);
+      state = AuthState(user: profile);
+    } on GoogleSignInException catch (e) {
+      // closing the account picker isn't an error
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        state = const AuthState();
+      } else {
+        state = const AuthState(
+          errorMessage: 'Google sign-in failed. Try again or use email.',
+        );
+      }
+      return false;
+    } on FirebaseAuthException catch (e) {
+      state = AuthState(errorMessage: _authMessage(e));
+      return false;
+    }
+    _ref.read(analyticsLogProvider.notifier).logEvent('sign_in_google');
+    return true;
+  }
+
   Future<String?> sendPasswordReset(String email) async {
     final cleanEmail = email.trim();
     if (cleanEmail.isEmpty || !cleanEmail.contains('@')) {
@@ -353,6 +403,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
         // Stop pushes to this device before the session ends (afterwards
         // the rules would no longer let us touch users/{uid}).
         await NotificationService.setTopicSubscription(false);
+        // so the account picker shows again next time
+        if (_googleReady) await GoogleSignIn.instance.signOut();
         if (uid != null) {
           await UserDataStore.commit(
             UserDataStore.userDoc(uid).update({'fcmToken': null}),

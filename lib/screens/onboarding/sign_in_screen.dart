@@ -48,6 +48,17 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
     }
   }
 
+  Future<void> _google() async {
+    final ok = await ref.read(authProvider.notifier).signInWithGoogle();
+    if (!mounted || !ok) return;
+    final user = ref.read(authProvider).user;
+    if (user != null && !user.hasCompletedSetup) {
+      context.go('/setup');
+    } else {
+      context.go('/today');
+    }
+  }
+
   Future<void> _resetPassword() async {
     final err = await ref
         .read(authProvider.notifier)
@@ -143,6 +154,11 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                                   : Text(_isNewAccount
                                       ? 'Create account'
                                       : 'Sign in'),
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton(
+                              onPressed: auth.isLoading ? null : _google,
+                              child: const Text('Continue with Google'),
                             ),
                             const SizedBox(height: 16),
                             Row(

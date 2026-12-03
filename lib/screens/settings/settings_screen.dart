@@ -1,3 +1,4 @@
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -62,10 +63,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
     if (confirmed != true) return;
-    await ref.read(authProvider.notifier).deleteAccount();
-    if (context.mounted) {
-      context.go('/');
+    final error = await ref.read(authProvider.notifier).deleteAccount();
+    if (!context.mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
     }
+    context.go('/');
   }
 
   @override
@@ -182,10 +187,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 8),
                   OutlinedButton(
                     onPressed: () {
+                      if (FirebaseBootstrap.isFirebaseReady) {
+                        // Forces a native crash; the report appears in the
+                        // Crashlytics console on the next app launch.
+                        FirebaseCrashlytics.instance.crash();
+                        return;
+                      }
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'Crashlytics test hook ready (connect Firebase to send crash).',
+                            'Crashlytics needs Firebase. Running in mock mode.',
                           ),
                         ),
                       );

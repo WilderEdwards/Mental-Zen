@@ -1,5 +1,9 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mental_zen/firebase_options.dart';
 
@@ -8,6 +12,9 @@ import 'package:mental_zen/firebase_options.dart';
 /// ============================================================================
 /// Connects to the `mentalzen-48dbc` Firebase project using the options that
 /// `flutterfire configure` generated in `lib/firebase_options.dart`.
+/// Auth, Firestore, Functions and Storage run in the local Emulator Suite
+/// (`firebase emulators:start`); Remote Config, Analytics, Crashlytics and
+/// Messaging have no emulator and use the real project.
 ///
 /// On success:
 ///   - `isFirebaseReady == true`, so the notifiers in
@@ -30,7 +37,15 @@ class FirebaseBootstrap {
         options: DefaultFirebaseOptions.currentPlatform,
       ).timeout(const Duration(seconds: 3));
       isFirebaseReady = true;
-      statusMessage = 'Firebase connected (mentalzen-48dbc).';
+
+      // point auth, firestore, functions and storage at the local emulators
+      // localhost turns into 10.0.2.2 on the android emulator automatically
+      await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
+      FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
+      FirebaseFunctions.instance.useFunctionsEmulator('localhost', 5001);
+      await FirebaseStorage.instance.useStorageEmulator('localhost', 9199);
+
+      statusMessage = 'Firebase connected (local emulators).';
       _wireCrashlytics();
     } catch (e) {
       isFirebaseReady = false;

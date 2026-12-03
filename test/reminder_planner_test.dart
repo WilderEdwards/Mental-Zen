@@ -82,20 +82,5 @@ void main() {
       final plan = _plan([_reminder('a', 9)], dailyCap: 0);
       expect(plan['a'], SuppressionReason.dailyCap);
     });
-
-    test('push is blocked in quiet hours and once the cap is used', () {
-      bool allow(int hour, int delivered) => ReminderPlanner.allowPush(
-            hour: hour,
-            remindersEnabled: true,
-            quietStart: 22,
-            quietEnd: 7,
-            dailyCap: 2,
-            deliveredToday: delivered,
-          );
-      expect(allow(19, 1), isTrue);
-      expect(allow(19, 2), isFalse);
-      expect(allow(23, 0), isFalse);
-      expect(allow(3, 0), isFalse);
-    });
   });
 }

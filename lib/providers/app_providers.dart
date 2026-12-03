@@ -59,14 +59,8 @@ final remoteConfigProvider =
 );
 
 class RemoteConfigState {
-  const RemoteConfigState({
-    this.aiPromptEnabled = true,
-    this.fromServer = false,
-  });
+  const RemoteConfigState({this.aiPromptEnabled = true});
   final bool aiPromptEnabled;
-
-  /// True once a value has been fetched from the Remote Config backend.
-  final bool fromServer;
 }
 
 class RemoteConfigNotifier extends StateNotifier<RemoteConfigState> {
@@ -107,16 +101,12 @@ class RemoteConfigNotifier extends StateNotifier<RemoteConfigState> {
     if (!mounted) return;
     state = RemoteConfigState(
       aiPromptEnabled: FirebaseRemoteConfig.instance.getBool(aiFlagKey),
-      fromServer: true,
     );
   }
 
   /// Local override from Settings (for demos without console access).
   void toggleAiPrompt(bool enabled) {
-    state = RemoteConfigState(
-      aiPromptEnabled: enabled,
-      fromServer: state.fromServer,
-    );
+    state = RemoteConfigState(aiPromptEnabled: enabled);
   }
 
   @override

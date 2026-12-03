@@ -1,30 +1,24 @@
 // ============================================================================
-// Weekly insight math (pure functions, unit-tested in insights.test.js)
+// Trend insight math (pure functions, unit-tested in insights.test.js)
 // ============================================================================
-// Trends are only computed from sufficient data: fewer than MIN_DAYS logged
-// days in the week returns an "insufficient" insight instead of an average.
-// Output is descriptive, never diagnostic.
+// Matches the Trends screen: a fourteen-day window, and no trend at all under
+// MIN_ENTRIES logged days. Output is descriptive, never diagnostic.
 // ============================================================================
 
-const MIN_DAYS = 3;
+const WINDOW_DAYS = 14;
+const MIN_ENTRIES = 5;
 
-/** The seven YYYY-MM-DD dates (Mon..Sun) of the week containing localDate. */
-function weekDates(localDate) {
+/** The WINDOW_DAYS YYYY-MM-DD dates ending on localDate (oldest first). */
+function windowDates(localDate) {
   const [y, m, d] = localDate.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
-  const day = (date.getUTCDay() + 6) % 7; // Mon=0..Sun=6
-  date.setUTCDate(date.getUTCDate() - day);
+  date.setUTCDate(date.getUTCDate() - (WINDOW_DAYS - 1));
   const out = [];
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < WINDOW_DAYS; i++) {
     out.push(date.toISOString().slice(0, 10));
     date.setUTCDate(date.getUTCDate() + 1);
   }
   return out;
-}
-
-/** Insight doc id: the Monday of the week, e.g. "week-2026-11-30". */
-function weekKey(localDate) {
-  return `week-${weekDates(localDate)[0]}`;
 }
 
 function mean(values) {
@@ -32,7 +26,7 @@ function mean(values) {
 }
 
 /**
- * Builds the insight document from the week's ratings in date order
+ * Builds the insight document from ratings in date order
  * (1..5, missing days as null).
  * @param {Array<number|null>} ratings
  */
@@ -40,15 +34,15 @@ function buildInsight(ratings) {
   const logged = ratings.filter((r) => Number.isInteger(r) && r >= 1 && r <= 5);
   const base = {
     loggedDays: logged.length,
-    minDays: MIN_DAYS,
+    minEntries: MIN_ENTRIES,
     disclaimer:
       "A summary of your own check-ins, not a diagnosis or medical advice.",
   };
-  if (logged.length < MIN_DAYS) {
+  if (logged.length < MIN_ENTRIES) {
     return {
       ...base,
       status: "insufficient",
-      summary: `Log at least ${MIN_DAYS} days this week to see a trend.`,
+      summary: `Log ${MIN_ENTRIES - logged.length} more day(s) to see a trend.`,
     };
   }
   const half = Math.floor(logged.length / 2);
@@ -56,7 +50,7 @@ function buildInsight(ratings) {
   const direction =
     delta >= 0.75 ? "rising" : delta <= -0.75 ? "falling" : "steady";
   // Fewer days -> more uncertainty; shown to the user as a plain label.
-  const confidence = logged.length >= 5 ? "moderate" : "low";
+  const confidence = logged.length >= 10 ? "moderate" : "low";
   return {
     ...base,
     status: "ok",
@@ -67,4 +61,4 @@ function buildInsight(ratings) {
   };
 }
 
-module.exports = { MIN_DAYS, weekDates, weekKey, buildInsight };
+module.exports = { WINDOW_DAYS, MIN_ENTRIES, windowDates, buildInsight };

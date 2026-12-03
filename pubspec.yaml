@@ -1,0 +1,77 @@
+name: mental_zen
+description: "Mental Zen — Private wellness journal and mood tracker for Android."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  cupertino_icons: ^1.0.8
+  go_router: ^14.6.2
+  flutter_riverpod: ^2.6.1
+  fl_chart: ^0.69.2
+  flutter_svg: ^2.0.10+1
+  shared_preferences: ^2.3.3
+  intl: ^0.19.0
+  flutter_local_notifications: ^18.0.1
+  timezone: ^0.10.0
+  url_launcher: ^6.3.1
+
+  # Firebase suite (ready for Wilder to connect via `flutterfire configure`).
+  # In mock/offline mode the app runs without google-services.json.
+  firebase_core: ^3.8.1
+  firebase_auth: ^5.3.4
+  cloud_firestore: ^5.5.1
+  firebase_storage: ^12.3.7
+  firebase_messaging: ^15.1.6
+  firebase_remote_config: ^5.1.6
+  firebase_analytics: ^11.3.6
+  firebase_crashlytics: ^4.2.0
+  cloud_functions: ^5.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icons/feather/
+    - assets/images/
+
+  fonts:
+    - family: AktivGroteskTrial
+      fonts:
+        - asset: assets/fonts/AktivGrotesk_Trial_Rg.ttf
+          weight: 400
+        - asset: assets/fonts/AktivGrotesk_Trial_Md.ttf
+          weight: 500
+        - asset: assets/fonts/AktivGrotesk_Trial_SBd.ttf
+          weight: 600
+        - asset: assets/fonts/AktivGrotesk_Trial_Bd.ttf
+          weight: 700
+    - family: LTSuperiorSerif
+      fonts:
+        - asset: assets/fonts/LTSuperiorSerif-Regular.otf
+          weight: 400
+        - asset: assets/fonts/LTSuperiorSerif-Medium.otf
+          weight: 500
+        - asset: assets/fonts/LTSuperiorSerif-Semibold.otf
+          weight: 600
+        - asset: assets/fonts/LTSuperiorSerif-Bold.otf
+          weight: 700
+        - asset: assets/fonts/LTSuperiorSerif-ExtraBold.otf
+          weight: 800
+    - family: ObelMono
+      fonts:
+        - asset: assets/fonts/ObelMono[wght].ttf
+          weight: 400
+        - asset: assets/fonts/ObelMono-Italic[wght].ttf
+          weight: 400
+          style: italic

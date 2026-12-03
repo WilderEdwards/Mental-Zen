@@ -1,0 +1,13 @@
+{
+  "name": "mental-zen-rules-test",
+  "description": "Firestore security rules tests (run against the local emulator).",
+  "private": true,
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore,storage --project demo-mental-zen \"node --test\"",
+    "check-functions": "firebase emulators:exec --only auth,firestore,functions,storage --project mentalzen-48dbc \"node functions-check.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0"
+  }
+}

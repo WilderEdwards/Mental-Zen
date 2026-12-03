@@ -79,3 +79,10 @@ class JournalRevisionConflictException implements Exception {
   JournalRevisionConflictException(this.latestEntry);
   final JournalEntry latestEntry;
 }
+
+/// Thrown when a journal entry cannot be saved (too long, offline, denied).
+/// The editor keeps the local draft and shows [message].
+class JournalValidationException implements Exception {
+  const JournalValidationException(this.message);
+  final String message;
+}

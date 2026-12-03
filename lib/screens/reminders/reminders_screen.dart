@@ -6,6 +6,7 @@ import 'package:mental_zen/core/widgets/feather_icon.dart';
 import 'package:mental_zen/core/widgets/page_header.dart';
 import 'package:mental_zen/models/mood_entry.dart';
 import 'package:mental_zen/providers/app_providers.dart';
+import 'package:mental_zen/services/reminder_planner.dart';
 
 /// Wireframe 12 & 13: Reminders — Month & Reminders — Week.
 class RemindersScreen extends ConsumerStatefulWidget {
@@ -104,7 +105,17 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
         .where((r) => r.repeatDaily || r.localDate == selectedKey)
         .toList();
 
-    var enabledCount = 0;
+    // Same rules the scheduler uses, so on-screen labels match delivery.
+    final suppression = {
+      for (final p in ReminderPlanner.plan(
+        items: visibleItems,
+        remindersEnabled: user?.remindersEnabled ?? true,
+        quietStart: quietStart,
+        quietEnd: quietEnd,
+        dailyCap: dailyCap,
+      ))
+        p.item.id: p.suppressedBy,
+    };
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -208,17 +219,15 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                 ),
                 const SizedBox(height: 12),
                 ...visibleItems.map((item) {
-                  if (item.enabled) enabledCount++;
-                  final inQuiet = item.isInQuietHours(
-                    quietStart: quietStart,
-                    quietEnd: quietEnd,
-                  );
-                  final overCap = item.enabled && enabledCount > dailyCap;
-                  final suppressedReason = inQuiet
-                      ? 'Suppressed: quiet hours ($quietStart:00–$quietEnd:00)'
-                      : (overCap
-                          ? 'Suppressed: daily cap ($dailyCap/day)'
-                          : null);
+                  final suppressedReason = switch (suppression[item.id]) {
+                    SuppressionReason.quietHours =>
+                      'Suppressed: quiet hours ($quietStart:00–$quietEnd:00)',
+                    SuppressionReason.dailyCap =>
+                      'Suppressed: daily cap ($dailyCap/day)',
+                    SuppressionReason.remindersOff =>
+                      'Suppressed: reminders are off in preferences',
+                    null => null,
+                  };
 
                   return Column(
                     children: [

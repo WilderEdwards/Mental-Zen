@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "697096942739",
+    "project_id": "mentalzen-48dbc",
+    "storage_bucket": "mentalzen-48dbc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:697096942739:android:ed7c27538554903e95c966",
+        "android_client_info": {
+          "package_name": "edu.gsu.mentalzen.mental_zen"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "697096942739-gcccasgknf9n4848cgu50p96u09mi6f5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "edu.gsu.mentalzen.mental_zen",
+            "certificate_hash": "041fe20807b7ca1e26e253a25fa69ce846ed2d95"
+          }
+        },
+        {
+          "client_id": "697096942739-rb8cr2glhvh62bjomui31esk0cgobmrc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAX775BowZ6lqn_dVTUBfYXCzAOqi5TA5A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "697096942739-rb8cr2glhvh62bjomui31esk0cgobmrc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

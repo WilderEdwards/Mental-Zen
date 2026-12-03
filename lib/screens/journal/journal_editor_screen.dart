@@ -110,6 +110,10 @@ class _JournalEditorScreenState extends ConsumerState<JournalEditorScreen> {
     } on JournalRevisionConflictException catch (conflict) {
       if (!mounted) return;
       _showConflictDialog(conflict.latestEntry);
+    } on JournalValidationException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 

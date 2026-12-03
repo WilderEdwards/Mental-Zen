@@ -1,6 +1,11 @@
+import 'dart:io';
+
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:mental_zen/core/firebase/firebase_bootstrap.dart';
 import 'package:mental_zen/core/theme/app_theme.dart';
 import 'package:mental_zen/core/widgets/page_header.dart';
@@ -19,6 +24,9 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late final TextEditingController _nameController;
 
+  // null when nothing is uploading, 0..1 while it is
+  double? _uploadProgress;
+
   @override
   void initState() {
     super.initState();
@@ -31,6 +39,53 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void dispose() {
     _nameController.dispose();
     super.dispose();
+  }
+
+  // pick a photo and upload it to users/{uid}/avatar.jpg
+  Future<void> _pickAvatar() async {
+    final user = ref.read(authProvider).user;
+    if (user == null) return;
+    if (!FirebaseBootstrap.isFirebaseReady) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Photos need Firebase. Running in mock mode.')),
+      );
+      return;
+    }
+
+    final picked = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 512,
+      imageQuality: 80,
+    );
+    if (picked == null) return; // they backed out
+
+    final storageRef =
+        FirebaseStorage.instance.ref('users/${user.uid}/avatar.jpg');
+    setState(() => _uploadProgress = 0);
+    try {
+      final task = storageRef.putFile(
+        File(picked.path),
+        SettableMetadata(contentType: 'image/jpeg'),
+      );
+
+      // update the progress bar as bytes go up
+      task.snapshotEvents.listen((snap) {
+        if (snap.totalBytes > 0 && mounted) {
+          setState(() => _uploadProgress = snap.bytesTransferred / snap.totalBytes);
+        }
+      });
+      await task;
+
+      final url = await storageRef.getDownloadURL();
+      ref.read(authProvider.notifier).updatePreferences(avatarUrl: url);
+    } on FirebaseException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Upload failed (${e.code}). Try a smaller photo.')),
+        );
+      }
+    }
+    if (mounted) setState(() => _uploadProgress = null);
   }
 
   Future<void> _confirmDeleteAccount(BuildContext context) async {
@@ -62,10 +117,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
     if (confirmed != true) return;
-    await ref.read(authProvider.notifier).deleteAccount();
-    if (context.mounted) {
-      context.go('/');
+    final error = await ref.read(authProvider.notifier).deleteAccount();
+    if (!context.mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
     }
+    context.go('/');
   }
 
   @override
@@ -91,6 +150,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
                 children: [
+                  // profile photo
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 30,
+                        backgroundColor: AppColors.secondary.withValues(alpha: 0.15),
+                        backgroundImage: user?.avatarUrl != null
+                            ? NetworkImage(user!.avatarUrl!)
+                            : null,
+                        child: user?.avatarUrl == null
+                            ? const Icon(Icons.person_outline)
+                            : null,
+                      ),
+                      const SizedBox(width: 16),
+                      OutlinedButton(
+                        onPressed: _uploadProgress == null ? _pickAvatar : null,
+                        child: const Text('Change photo'),
+                      ),
+                    ],
+                  ),
+                  if (_uploadProgress != null) ...[
+                    const SizedBox(height: 10),
+                    LinearProgressIndicator(value: _uploadProgress),
+                    const SizedBox(height: 4),
+                    Text('Uploading ${(_uploadProgress! * 100).round()}%'),
+                  ],
+                  const SizedBox(height: 18),
                   Text(
                     'Name',
                     style: Theme.of(context).textTheme.titleMedium,
@@ -182,10 +268,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 8),
                   OutlinedButton(
                     onPressed: () {
+                      if (FirebaseBootstrap.isFirebaseReady) {
+                        // Forces a native crash; the report appears in the
+                        // Crashlytics console on the next app launch.
+                        FirebaseCrashlytics.instance.crash();
+                        return;
+                      }
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text(
-                            'Crashlytics test hook ready (connect Firebase to send crash).',
+                            'Crashlytics needs Firebase. Running in mock mode.',
                           ),
                         ),
                       );

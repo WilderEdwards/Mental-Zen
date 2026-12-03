@@ -327,6 +327,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     int? quietHoursStart,
     int? quietHoursEnd,
     int? dailyReminderCap,
+    String? avatarUrl,
   }) {
     final current = state.user;
     if (current == null) return;
@@ -338,6 +339,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         quietHoursStart: quietHoursStart,
         quietHoursEnd: quietHoursEnd,
         dailyReminderCap: dailyReminderCap,
+        avatarUrl: avatarUrl,
       ),
     );
     _persistProfile();

@@ -14,6 +14,7 @@ import 'package:mental_zen/models/reflection_prompt.dart';
 import 'package:mental_zen/models/reminder_item.dart';
 import 'package:mental_zen/models/support_resource.dart';
 import 'package:mental_zen/models/user_profile.dart';
+import 'package:mental_zen/services/notification_service.dart';
 import 'package:mental_zen/services/reflection_ai_service.dart';
 import 'package:mental_zen/services/user_data_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -354,7 +355,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
 
   void signOut() {
     _ref.read(analyticsLogProvider.notifier).logEvent('sign_out');
-    if (UserDataStore.isLive) unawaited(FirebaseAuth.instance.signOut());
+    final uid = state.user?.uid;
+    if (UserDataStore.isLive) {
+      unawaited(() async {
+        // Stop pushes to this device before the session ends (afterwards
+        // the rules would no longer let us touch users/{uid}).
+        await NotificationService.setTopicSubscription(false);
+        if (uid != null) {
+          await UserDataStore.commit(
+            UserDataStore.userDoc(uid).update({'fcmToken': null}),
+          ).catchError((Object e) => debugPrint('[Auth] token clear: $e'));
+        }
+        await FirebaseAuth.instance.signOut();
+      }());
+    }
     // Data notifiers watch the uid and drop their cached entries on sign-out.
     state = const AuthState();
   }
@@ -998,11 +1012,14 @@ class RemindersState {
 
 class RemindersNotifier extends StateNotifier<RemindersState> {
   RemindersNotifier(this._ref)
-    : super(
-        RemindersState(
-          items: UserDataStore.isLive ? const [] : _initialReminders(),
-        ),
-      ) {
+      : super(
+          RemindersState(
+            items: UserDataStore.isLive ? const [] : _initialReminders(),
+            notificationPermissionGranted: NotificationService.isReady
+                ? NotificationService.permissionGranted
+                : true,
+          ),
+        ) {
     if (UserDataStore.isLive) {
       _ref.listen<String?>(
         authProvider.select((s) => s.user?.uid),
@@ -1145,6 +1162,54 @@ class RemindersNotifier extends StateNotifier<RemindersState> {
   void setPermissionGranted(bool granted) {
     state = state.copyWith(notificationPermissionGranted: granted);
   }
+}
+
+/// Keeps device notifications in step with the signed-in user:
+///   - re-schedules local reminders when reminders or preferences change,
+///   - stores this device's FCM token on `users/{uid}` (and on refresh),
+///   - subscribes to the daily check-in topic only while reminders are on.
+/// Listened to once from `MentalZenApp`; does nothing in widget tests.
+final notificationSyncProvider = Provider<void>((ref) {
+  if (!NotificationService.isReady) return;
+
+  void reschedule() => unawaited(
+        NotificationService.syncReminders(
+          ref.read(remindersProvider).items,
+          ref.read(authProvider).user,
+        ),
+      );
+  ref.listen(remindersProvider.select((s) => s.items), (_, _) => reschedule());
+  ref.listen<UserProfile?>(
+    authProvider.select((s) => s.user),
+    (prev, user) {
+      reschedule();
+      if (!UserDataStore.isLive || user == null) return;
+      if (prev?.remindersEnabled != user.remindersEnabled ||
+          prev?.uid != user.uid) {
+        unawaited(
+          NotificationService.setTopicSubscription(user.remindersEnabled),
+        );
+      }
+      if (prev?.uid != user.uid) unawaited(_saveFcmToken(user.uid));
+    },
+    fireImmediately: true,
+  );
+
+  if (UserDataStore.isLive) {
+    final sub = NotificationService.onTokenRefresh.listen((_) {
+      final uid = ref.read(authProvider).user?.uid;
+      if (uid != null) unawaited(_saveFcmToken(uid));
+    });
+    ref.onDispose(sub.cancel);
+  }
+});
+
+Future<void> _saveFcmToken(String uid) async {
+  final token = await NotificationService.currentToken();
+  if (token == null) return;
+  await UserDataStore.commit(
+    UserDataStore.userDoc(uid).set({'fcmToken': token}, SetOptions(merge: true)),
+  ).catchError((Object e) => debugPrint('[Notifications] token save: $e'));
 }
 
 /// Support Resources & Saved Resources State.

@@ -42,6 +42,9 @@ function buildInsight(ratings) {
     return {
       ...base,
       status: "insufficient",
+      average: null,
+      direction: null,
+      confidence: null,
       summary: `Log ${MIN_ENTRIES - logged.length} more day(s) to see a trend.`,
     };
   }

@@ -19,7 +19,7 @@ test("boundary: 4 logged days is not enough for a trend", () => {
   const out = buildInsight(days(4, 4, 4, 4));
   assert.equal(out.status, "insufficient");
   assert.equal(out.loggedDays, 4);
-  assert.equal(out.average, undefined);
+  assert.equal(out.average, null);
   assert.match(out.summary, /1 more day/);
 });
 

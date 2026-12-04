@@ -60,8 +60,12 @@ final remoteConfigProvider =
 );
 
 class RemoteConfigState {
-  const RemoteConfigState({this.aiPromptEnabled = true});
+  const RemoteConfigState({
+    this.aiPromptEnabled = true,
+    this.dailyReminderCap = 2,
+  });
   final bool aiPromptEnabled;
+  final int dailyReminderCap;
 }
 
 class RemoteConfigNotifier extends StateNotifier<RemoteConfigState> {
@@ -70,12 +74,13 @@ class RemoteConfigNotifier extends StateNotifier<RemoteConfigState> {
   }
 
   static const aiFlagKey = 'ai_reflection_enabled';
+  static const dailyCapKey = 'daily_reminder_cap';
   StreamSubscription<RemoteConfigUpdate>? _updates;
 
   Future<void> _init() async {
     final rc = FirebaseRemoteConfig.instance;
     try {
-      await rc.setDefaults(const {aiFlagKey: true});
+      await rc.setDefaults(const {aiFlagKey: true, dailyCapKey: 2});
       await rc.setConfigSettings(
         RemoteConfigSettings(
           fetchTimeout: const Duration(seconds: 10),
@@ -100,14 +105,20 @@ class RemoteConfigNotifier extends StateNotifier<RemoteConfigState> {
 
   void _applyFromServer() {
     if (!mounted) return;
+    final rc = FirebaseRemoteConfig.instance;
+    final cap = rc.getInt(dailyCapKey);
     state = RemoteConfigState(
-      aiPromptEnabled: FirebaseRemoteConfig.instance.getBool(aiFlagKey),
+      aiPromptEnabled: rc.getBool(aiFlagKey),
+      dailyReminderCap: cap > 0 ? cap : 2,
     );
   }
 
   /// Local override from Settings (for demos without console access).
   void toggleAiPrompt(bool enabled) {
-    state = RemoteConfigState(aiPromptEnabled: enabled);
+    state = RemoteConfigState(
+      aiPromptEnabled: enabled,
+      dailyReminderCap: state.dailyReminderCap,
+    );
   }
 
   @override
@@ -377,6 +388,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
     int? quietHoursStart,
     int? quietHoursEnd,
     int? dailyReminderCap,
+    int? weeklyGoal,
     String? avatarUrl,
   }) {
     final current = state.user;
@@ -389,6 +401,7 @@ class AuthNotifier extends StateNotifier<AuthState> {
         quietHoursStart: quietHoursStart,
         quietHoursEnd: quietHoursEnd,
         dailyReminderCap: dailyReminderCap,
+        weeklyGoal: weeklyGoal,
         avatarUrl: avatarUrl,
       ),
     );

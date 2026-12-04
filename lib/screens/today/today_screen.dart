@@ -261,7 +261,7 @@ class TodayScreen extends ConsumerWidget {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${last7.length} of 7 days logged · Open Trends',
+                                    '${last7.length} of ${user?.weeklyGoal ?? 5} weekly goal · Open Trends',
                                     style: Theme.of(context)
                                         .textTheme
                                         .bodySmall

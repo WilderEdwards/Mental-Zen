@@ -22,12 +22,12 @@ class TrendsScreen extends ConsumerStatefulWidget {
 class _TrendsScreenState extends ConsumerState<TrendsScreen> {
   bool _is14Days = true;
   int? _selectedDayIndex;
+  bool _showDebugInfo = false;
 
   @override
   Widget build(BuildContext context) {
     final moods = ref.watch(moodsProvider);
     final promptAsync = ref.watch(reflectionPromptProvider);
-    final activeTestCase = ref.watch(aiTestCaseProvider);
 
     final daysCount = _is14Days ? 14 : 7;
     final now = DateTime.now();
@@ -191,43 +191,48 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const FeatherIcon(
-                          'sparkles',
-                          size: 18,
-                          color: AppColors.secondary,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          'Reflection prompt',
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                      ],
+                    Text(
+                      'Reflection prompt',
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    promptAsync.maybeWhen(
-                      data: (res) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: res.isGenerated
-                              ? AppColors.tertiary.withValues(alpha: 0.6)
-                              : AppColors.border.withValues(alpha: 0.5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          res.isGenerated ? 'AI' : 'Fixed',
-                          style: const TextStyle(
-                            fontFamily: AppTheme.serifFont,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primary,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          onPressed: () =>
+                              ref.invalidate(reflectionPromptProvider),
+                          tooltip: 'New reflection prompt',
+                          icon: const FeatherIcon(
+                            'refresh-cw',
+                            size: 16,
+                            color: AppColors.secondary,
                           ),
                         ),
-                      ),
-                      orElse: () => const SizedBox.shrink(),
+                        promptAsync.maybeWhen(
+                          data: (res) => Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: res.isGenerated
+                                  ? AppColors.tertiary.withValues(alpha: 0.6)
+                                  : AppColors.border.withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              res.isGenerated ? 'AI' : 'Fixed',
+                              style: const TextStyle(
+                                fontFamily: AppTheme.serifFont,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ),
+                          orElse: () => const SizedBox.shrink(),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -242,19 +247,53 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
                               color: AppColors.primary,
                             ),
                       ),
-                      if (res.fallbackReason != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          res.fallbackReason!,
-                          style: Theme.of(context).textTheme.bodySmall,
+                      if (res.fallbackReason != null ||
+                          res.sentPayloadPreview != null) ...[
+                        const SizedBox(height: 10),
+                        InkWell(
+                          onTap: () => setState(
+                            () => _showDebugInfo = !_showDebugInfo,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Debug Info',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(color: AppColors.secondary),
+                                ),
+                                const SizedBox(width: 4),
+                                FeatherIcon(
+                                  _showDebugInfo
+                                      ? 'chevron-up'
+                                      : 'chevron-down',
+                                  size: 14,
+                                  color: AppColors.secondary,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                      ],
-                      if (res.sentPayloadPreview != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          'Sent: ${res.sentPayloadPreview} (no journal text or PII)',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
+                        if (_showDebugInfo) ...[
+                          if (res.fallbackReason != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              res.fallbackReason!,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                          if (res.sentPayloadPreview != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              'Sent: ${res.sentPayloadPreview} (no journal text or PII)',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ],
                       ],
                     ],
                   ),
@@ -262,35 +301,6 @@ class _TrendsScreenState extends ConsumerState<TrendsScreen> {
                   error: (_, _) => const Text(
                     ReflectionPromptResult.fixedBaselinePrompt,
                   ),
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<AiFixedTestCase>(
-                  initialValue: activeTestCase,
-                  isExpanded: true,
-                  decoration: const InputDecoration(
-                    labelText: 'AI evaluation test case',
-                    contentPadding: EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                  ),
-                  items: AiFixedTestCase.values
-                      .map(
-                        (tc) => DropdownMenuItem(
-                          value: tc,
-                          child: Text(
-                            tc.label,
-                            style: const TextStyle(fontSize: 13.5),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (val) {
-                    if (val != null) {
-                      ref.read(aiTestCaseProvider.notifier).state = val;
-                    }
-                  },
                 ),
               ],
             ),

@@ -164,9 +164,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             : null,
                       ),
                       const SizedBox(width: 16),
-                      OutlinedButton(
-                        onPressed: _uploadProgress == null ? _pickAvatar : null,
-                        child: const Text('Change photo'),
+                      // buttons are full width in the theme, so give it the rest of the row
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _uploadProgress == null ? _pickAvatar : null,
+                          child: const Text('Change photo'),
+                        ),
                       ),
                     ],
                   ),

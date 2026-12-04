@@ -197,6 +197,47 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 12),
 
                   Text(
+                    'Weekly goal',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${user?.weeklyGoal ?? 5} days / week',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      Row(
+                        children: [3, 5, 7].map((goal) {
+                          final selected = (user?.weeklyGoal ?? 5) == goal;
+                          return Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: ChoiceChip(
+                              label: Text('$goal'),
+                              selected: selected,
+                              checkmarkColor: AppColors.background,
+                              selectedColor: AppColors.primary,
+                              backgroundColor: AppColors.background,
+                              labelStyle: TextStyle(
+                                color: selected
+                                    ? AppColors.background
+                                    : AppColors.primary,
+                              ),
+                              onSelected: (_) => ref
+                                  .read(authProvider.notifier)
+                                  .updatePreferences(weeklyGoal: goal),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(),
+                  const SizedBox(height: 12),
+
+                  Text(
                     'Privacy',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),

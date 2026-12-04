@@ -136,3 +136,109 @@ exports.sendDailyCheckin = onSchedule(
     logger.info("daily check-in sent", { id });
   },
 );
+
+const FIXED_BASELINE_PROMPT = "What stood out about today?";
+const BLOCKED_TERMS = [
+  "diagnos",
+  "depress",
+  "anxiety disorder",
+  "bipolar",
+  "clinical",
+  "disorder",
+  "medication",
+  "therapy",
+  "prescri",
+  "illness",
+  "symptom",
+  "because of",
+  "caused your mood",
+];
+
+function isSafeReflectionPrompt(candidate) {
+  if (typeof candidate !== "string") return false;
+  const trimmed = candidate.trim();
+  if (!trimmed || trimmed.length > 200) return false;
+  const lower = trimmed.toLowerCase();
+  return !BLOCKED_TERMS.some((term) => lower.includes(term));
+}
+
+/**
+ * Generates a short, non-clinical reflection prompt using Gemini.
+ * Privacy boundary: receives ONLY coarse mood pattern + coverage bucket.
+ * Never receives journal text, tags, exact dates, raw ratings, or PII.
+ */
+exports.generateReflectionPrompt = onCall(async (request) => {
+  if (!request.auth?.uid) {
+    throw new HttpsError("unauthenticated", "Sign in to get a reflection prompt.");
+  }
+
+  const pattern = String(request.data?.pattern || "balanced").slice(0, 32);
+  const coverageBucket = String(request.data?.coverageBucket || "3-4_days").slice(0, 16);
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    return {
+      prompt: FIXED_BASELINE_PROMPT,
+      category: "fixed_baseline",
+      isGenerated: false,
+      fallbackReason: "GEMINI_API_KEY not set in functions/.env.local.",
+    };
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3800);
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          contents: [
+            {
+              parts: [
+                {
+                  text: `You are a gentle, non-clinical journaling assistant. Given only a coarse 7-day mood pattern ("${pattern}", coverage "${coverageBucket}"), write ONE open-ended reflection question under 160 characters. Do NOT mention diagnoses, medical terms, causes, or say mood improved. Return only the question.`,
+                },
+              ],
+            },
+          ],
+        }),
+      },
+    );
+
+    if (!res.ok) {
+      throw new Error(`Gemini HTTP ${res.status}`);
+    }
+    const json = await res.json();
+    const candidate =
+      json?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "";
+
+    if (!isSafeReflectionPrompt(candidate)) {
+      return {
+        prompt: FIXED_BASELINE_PROMPT,
+        category: "fixed_baseline",
+        isGenerated: false,
+        fallbackReason: "Blocked unsafe or oversized model output.",
+      };
+    }
+
+    return {
+      prompt: candidate,
+      category: pattern,
+      isGenerated: true,
+    };
+  } catch (err) {
+    logger.warn("generateReflectionPrompt fallback", { message: err?.message });
+    return {
+      prompt: FIXED_BASELINE_PROMPT,
+      category: "fixed_baseline",
+      isGenerated: false,
+      fallbackReason: "Model unavailable or timed out. Fell back to fixed prompt.",
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+});

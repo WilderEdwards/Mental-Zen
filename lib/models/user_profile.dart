@@ -14,6 +14,7 @@ class UserProfile {
     this.quietHoursStart = 22, // 10:00 PM
     this.quietHoursEnd = 7, // 7:00 AM
     this.dailyReminderCap = 2,
+    this.weeklyGoal = 5,
     this.hasCompletedSetup = false,
     this.avatarUrl,
   });
@@ -27,6 +28,7 @@ class UserProfile {
   final int quietHoursStart;
   final int quietHoursEnd;
   final int dailyReminderCap;
+  final int weeklyGoal;
   final bool hasCompletedSetup;
   final String? avatarUrl;
 
@@ -40,6 +42,7 @@ class UserProfile {
     int? quietHoursStart,
     int? quietHoursEnd,
     int? dailyReminderCap,
+    int? weeklyGoal,
     bool? hasCompletedSetup,
     String? avatarUrl,
   }) {
@@ -53,6 +56,7 @@ class UserProfile {
       quietHoursStart: quietHoursStart ?? this.quietHoursStart,
       quietHoursEnd: quietHoursEnd ?? this.quietHoursEnd,
       dailyReminderCap: dailyReminderCap ?? this.dailyReminderCap,
+      weeklyGoal: weeklyGoal ?? this.weeklyGoal,
       hasCompletedSetup: hasCompletedSetup ?? this.hasCompletedSetup,
       avatarUrl: avatarUrl ?? this.avatarUrl,
     );
@@ -66,6 +70,7 @@ class UserProfile {
         'quietHoursStart': quietHoursStart,
         'quietHoursEnd': quietHoursEnd,
         'dailyReminderCap': dailyReminderCap,
+        'weeklyGoal': weeklyGoal,
         'hasCompletedSetup': hasCompletedSetup,
         'avatarUrl': avatarUrl,
       };
@@ -81,6 +86,7 @@ class UserProfile {
       quietHoursStart: (map['quietHoursStart'] as int?) ?? 22,
       quietHoursEnd: (map['quietHoursEnd'] as int?) ?? 7,
       dailyReminderCap: (map['dailyReminderCap'] as int?) ?? 2,
+      weeklyGoal: ((map['weeklyGoal'] as num?)?.toInt() ?? 5).clamp(1, 7),
       hasCompletedSetup: (map['hasCompletedSetup'] as bool?) ?? false,
       avatarUrl: map['avatarUrl'] as String?,
     );

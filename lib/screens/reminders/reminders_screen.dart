@@ -94,9 +94,10 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
   Widget build(BuildContext context) {
     final remState = ref.watch(remindersProvider);
     final user = ref.watch(authProvider).user;
+    final remote = ref.watch(remoteConfigProvider);
     final quietStart = user?.quietHoursStart ?? 22;
     final quietEnd = user?.quietHoursEnd ?? 7;
-    final dailyCap = user?.dailyReminderCap ?? 2;
+    final dailyCap = remote.dailyReminderCap;
 
     final selectedKey = MoodEntry.formatLocalDate(_selectedDate);
     final dayLabel = DateFormat('EEE, MMM d').format(_selectedDate);

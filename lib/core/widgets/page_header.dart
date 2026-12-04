@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mental_zen/core/theme/app_theme.dart';
+import 'package:mental_zen/core/widgets/crisis_sheet.dart';
 import 'package:mental_zen/core/widgets/feather_icon.dart';
 
 /// Shared page header used across all 13 wireframe screens.
@@ -101,6 +102,15 @@ class PageHeader extends StatelessWidget {
               style: Theme.of(context).textTheme.headlineLarge,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IconButton(
+            onPressed: () => showCrisisSheet(context),
+            tooltip: 'Urgent help',
+            icon: const FeatherIcon(
+              'phone-call',
+              size: 19,
+              color: AppColors.secondary,
             ),
           ),
           IconButton(

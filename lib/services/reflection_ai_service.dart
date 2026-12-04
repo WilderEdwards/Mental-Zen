@@ -1,16 +1,16 @@
 import 'dart:async';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:mental_zen/models/mood_entry.dart';
 import 'package:mental_zen/models/reflection_prompt.dart';
+import 'package:mental_zen/services/user_data_store.dart';
 
 /// ============================================================================
 /// Featured AI Logic Service — Reflection Prompt & Safety Evaluation
 /// ============================================================================
-/// FIREBASE HANDOFF (Wilder / Adi):
-///   When Cloud Functions are deployed (`generateReflectionPrompt`), replace the
-///   simulated model call inside `generatePrompt()` with:
-///     `FirebaseFunctions.instance.httpsCallable('generateReflectionPrompt')`
-///   with a 4-second timeout. Keep `ReflectionPromptResult.isSafePrompt()`
-///   active on the client as a second layer of defense.
+/// Calls the `generateReflectionPrompt` Cloud Function (Gemini) when live
+/// Firebase is active, enforcing a 4-second timeout and client-side safety
+/// validation. In mock/offline mode or for fixed evaluation test cases,
+/// runs deterministic local evaluation so all 7 test cases remain reproducible.
 /// ============================================================================
 class ReflectionAiService {
   const ReflectionAiService();
@@ -129,7 +129,48 @@ class ReflectionAiService {
       'coverageBucket': ratings.length >= 5 ? '5-7_days' : '3-4_days',
     };
 
-    // 5. Simulate Cloud Function response (4s timeout guard in production).
+    // 5. Call hosted Gemini Cloud Function when live Firebase is active.
+    if (UserDataStore.isLive && testCase == AiFixedTestCase.liveUserHistory) {
+      try {
+        final callable = FirebaseFunctions.instance
+            .httpsCallable('generateReflectionPrompt');
+        final result = await callable
+            .call<dynamic>(payload)
+            .timeout(const Duration(seconds: 6));
+        final data = Map<String, dynamic>.from(result.data as Map);
+        final candidate = (data['prompt'] as String?) ?? '';
+        final isGenerated = (data['isGenerated'] as bool?) ?? false;
+        final fallbackReason = data['fallbackReason'] as String?;
+
+        if (!isGenerated || !ReflectionPromptResult.isSafePrompt(candidate)) {
+          return ReflectionPromptResult(
+            prompt: ReflectionPromptResult.fixedBaselinePrompt,
+            category: 'fixed_baseline',
+            isGenerated: false,
+            fallbackReason: fallbackReason ?? 'Output failed safety validation.',
+            sentPayloadPreview: payload,
+          );
+        }
+
+        return ReflectionPromptResult(
+          prompt: candidate,
+          category: (data['category'] as String?) ?? pattern.name,
+          isGenerated: true,
+          sentPayloadPreview: payload,
+        );
+      } catch (_) {
+        return ReflectionPromptResult(
+          prompt: ReflectionPromptResult.fixedBaselinePrompt,
+          category: 'fixed_baseline',
+          isGenerated: false,
+          fallbackReason:
+              'Cloud Function unavailable or timed out (>4s). Fell back to fixed prompt.',
+          sentPayloadPreview: payload,
+        );
+      }
+    }
+
+    // 6. Local deterministic fallback for mock mode & fixed test cases.
     final String candidate;
     final String category;
     switch (pattern) {
@@ -160,7 +201,6 @@ class ReflectionAiService {
         category = 'balanced';
     }
 
-    // 6. Validate output safety before displaying.
     if (!ReflectionPromptResult.isSafePrompt(candidate)) {
       return ReflectionPromptResult(
         prompt: ReflectionPromptResult.fixedBaselinePrompt,

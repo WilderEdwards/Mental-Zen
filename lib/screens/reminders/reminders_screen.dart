@@ -208,12 +208,13 @@ class _RemindersScreenState extends ConsumerState<RemindersScreen> {
                 ),
                 const SizedBox(height: 12),
                 ...visibleItems.map((item) {
-                  if (item.enabled) enabledCount++;
                   final inQuiet = item.isInQuietHours(
                     quietStart: quietStart,
                     quietEnd: quietEnd,
                   );
-                  final overCap = item.enabled && enabledCount > dailyCap;
+                  if (item.enabled && !inQuiet) enabledCount++;
+                  final overCap =
+                      item.enabled && !inQuiet && enabledCount > dailyCap;
                   final suppressedReason = inQuiet
                       ? 'Suppressed: quiet hours ($quietStart:00–$quietEnd:00)'
                       : (overCap

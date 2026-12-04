@@ -15,12 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// FIREBASE HANDOFF (Wilder):
 ///   Each notifier below currently uses local/mock storage so the UI and flows
 ///   can be tested end-to-end on Android without a live Firebase project.
-///   Search for `TODO(Wilder)` in this file to wire up:
-///     - FirebaseAuth (email/password, reset, account deletion)
-///     - Cloud Firestore (`users/{uid}/moods`, `journal`, `reminders`, etc.)
-///     - Firebase Remote Config (`ai_reflection_enabled`)
-///     - Firebase Analytics (privacy-safe event names only)
-///     - Firebase Crashlytics (force test crash in Settings)
+///   Search for `TODO(Wilder)` for Auth, Firestore, Storage, FCM, Crashlytics,
+///   and `TODO(Adi)` for Remote Config & Analytics (owned by Adi per proposal).
 /// ============================================================================
 
 /// Tracks privacy-safe Analytics events (never logs mood scores or journal text).
@@ -33,7 +29,7 @@ class AnalyticsLogNotifier extends StateNotifier<List<String>> {
   AnalyticsLogNotifier() : super(const []);
 
   void logEvent(String eventName) {
-    // TODO(Wilder): Call FirebaseAnalytics.instance.logEvent(name: eventName).
+    // TODO(Adi): Call FirebaseAnalytics.instance.logEvent(name: eventName).
     final time = DateTime.now();
     final hh = time.hour.toString().padLeft(2, '0');
     final mm = time.minute.toString().padLeft(2, '0');
@@ -56,7 +52,7 @@ class RemoteConfigNotifier extends StateNotifier<RemoteConfigState> {
   RemoteConfigNotifier() : super(const RemoteConfigState());
 
   void toggleAiPrompt(bool enabled) {
-    // TODO(Wilder): Sync with FirebaseRemoteConfig.instance.getBool('ai_reflection_enabled').
+    // TODO(Adi): Sync with FirebaseRemoteConfig.instance.getBool('ai_reflection_enabled').
     state = RemoteConfigState(aiPromptEnabled: enabled);
   }
 }

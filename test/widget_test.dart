@@ -94,6 +94,47 @@ void main() {
       expect(lateNight.isInQuietHours(quietStart: 22, quietEnd: 7), isTrue);
       expect(evening.isInQuietHours(quietStart: 22, quietEnd: 7), isFalse);
     });
+
+    test('quiet-hours reminders do not count toward daily cap', () {
+      const items = [
+        ReminderItem(
+          id: 'q1',
+          title: 'Quiet',
+          localDate: '2026-12-02',
+          hour: 23,
+          minute: 0,
+          enabled: true,
+          type: 'mood',
+        ),
+        ReminderItem(
+          id: 'd1',
+          title: 'Day 1',
+          localDate: '2026-12-02',
+          hour: 10,
+          minute: 0,
+          enabled: true,
+          type: 'mood',
+        ),
+        ReminderItem(
+          id: 'd2',
+          title: 'Day 2',
+          localDate: '2026-12-02',
+          hour: 19,
+          minute: 0,
+          enabled: true,
+          type: 'journal',
+        ),
+      ];
+      var counted = 0;
+      var overCapCount = 0;
+      for (final item in items) {
+        final inQuiet = item.isInQuietHours(quietStart: 22, quietEnd: 7);
+        if (item.enabled && !inQuiet) counted++;
+        if (item.enabled && !inQuiet && counted > 2) overCapCount++;
+      }
+      expect(counted, 2);
+      expect(overCapCount, 0);
+    });
   });
 
   testWidgets('App launches on First launch screen and navigates through Sign in to Today', (tester) async {

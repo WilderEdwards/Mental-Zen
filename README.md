@@ -123,7 +123,7 @@ cd rules-test && npm test
 ```bash
 flutter build apk --release
 ```
-Output: `build/app/outputs/flutter-apk/app-release.apk`.
+Download prebuilt APK: [v1.0.0 Release](https://github.com/WilderEdwards/Mental-Zen/releases/tag/v1.0.0)
 
 ---
 

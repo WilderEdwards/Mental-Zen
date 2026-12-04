@@ -8,7 +8,6 @@ import 'package:mental_zen/core/widgets/page_header.dart';
 import 'package:mental_zen/models/mood_entry.dart';
 import 'package:mental_zen/models/reflection_prompt.dart';
 import 'package:mental_zen/providers/app_providers.dart';
-import 'package:mental_zen/services/reflection_ai_service.dart';
 
 /// Wireframe 04: Home / Today.
 /// Shows time-of-day personalized greeting, two horizontal rounded pill buttons
@@ -34,32 +33,28 @@ class TodayScreen extends ConsumerWidget {
         color: AppColors.mutedInk,
       );
     }
-    final pattern = ReflectionAiService.computeCoarsePattern(
-      last7.map((e) => e.rating).toList(),
-    );
-    switch (pattern) {
-      case CoarseMoodPattern.steadyHigh:
-      case CoarseMoodPattern.rising:
+    switch (MoodSummary.fromEntries(moods: last7).band) {
+      case 'steady':
+      case 'rising':
         return (
           label: 'Trend: Good week',
           icon: 'trending-up',
           color: AppColors.secondary,
         );
-      case CoarseMoodPattern.falling:
-      case CoarseMoodPattern.steadyLow:
+      case 'falling':
+      case 'low':
         return (
           label: 'Trend: Heavy week',
           icon: 'trending-down',
           color: AppColors.primary,
         );
-      case CoarseMoodPattern.mixed:
+      case 'mixed':
         return (
           label: 'Trend: Mixed week',
           icon: 'activity',
           color: AppColors.secondary,
         );
-      case CoarseMoodPattern.balanced:
-      case CoarseMoodPattern.insufficientData:
+      default:
         return (
           label: 'Trend: Steady week',
           icon: 'minus',

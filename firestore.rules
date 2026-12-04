@@ -34,7 +34,7 @@ service cloud.firestore {
         let d = request.resource.data;
         return onlyKeys(['name', 'timezone', 'aiConsent', 'remindersEnabled',
                          'quietHoursStart', 'quietHoursEnd', 'dailyReminderCap',
-                         'hasCompletedSetup', 'avatarUrl', 'fcmToken'])
+                         'weeklyGoal', 'hasCompletedSetup', 'avatarUrl', 'fcmToken'])
           && isShortString(d.name, 60)
           && isShortString(d.timezone, 64)
           && d.aiConsent is bool
@@ -42,6 +42,7 @@ service cloud.firestore {
           && d.quietHoursStart is int && d.quietHoursStart >= 0 && d.quietHoursStart <= 23
           && d.quietHoursEnd is int && d.quietHoursEnd >= 0 && d.quietHoursEnd <= 23
           && d.dailyReminderCap is int && d.dailyReminderCap >= 0 && d.dailyReminderCap <= 10
+          && (!('weeklyGoal' in d) || (d.weeklyGoal is int && d.weeklyGoal >= 1 && d.weeklyGoal <= 7))
           && d.hasCompletedSetup is bool
           && (!('avatarUrl' in d) || d.avatarUrl == null || isShortString(d.avatarUrl, 2048))
           && (!('fcmToken' in d) || d.fcmToken == null || isShortString(d.fcmToken, 4096));

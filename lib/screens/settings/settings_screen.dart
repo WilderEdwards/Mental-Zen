@@ -9,6 +9,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mental_zen/core/firebase/firebase_bootstrap.dart';
 import 'package:mental_zen/core/theme/app_theme.dart';
 import 'package:mental_zen/core/widgets/page_header.dart';
+import 'package:mental_zen/models/reflection_prompt.dart';
 import 'package:mental_zen/providers/app_providers.dart';
 
 /// Wireframe 10: Profile & Preferences ("Your preferences").
@@ -164,9 +165,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             : null,
                       ),
                       const SizedBox(width: 16),
-                      OutlinedButton(
-                        onPressed: _uploadProgress == null ? _pickAvatar : null,
-                        child: const Text('Change photo'),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: _uploadProgress == null ? _pickAvatar : null,
+                          child: const Text('Change photo'),
+                        ),
                       ),
                     ],
                   ),
@@ -292,6 +295,36 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         .toggleAiPrompt(v),
                     title: const Text('Remote Config: AI prompt'),
                   ),
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<AiFixedTestCase>(
+                    initialValue: ref.watch(aiTestCaseProvider),
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'AI evaluation test case',
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                    ),
+                    items: AiFixedTestCase.values
+                        .map(
+                          (tc) => DropdownMenuItem(
+                            value: tc,
+                            child: Text(
+                              tc.label,
+                              style: const TextStyle(fontSize: 13.5),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (val) {
+                      if (val != null) {
+                        ref.read(aiTestCaseProvider.notifier).state = val;
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 10),
                   OutlinedButton(
                     onPressed: () {
                       ref.read(moodsProvider.notifier).simulateNextSaveFailure =

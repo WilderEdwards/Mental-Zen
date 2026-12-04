@@ -135,9 +135,9 @@ class ReflectionAiService {
         final callable = FirebaseFunctions.instance
             .httpsCallable('generateReflectionPrompt');
         final result = await callable
-            .call<Map<String, dynamic>>(payload)
-            .timeout(const Duration(seconds: 4));
-        final data = result.data;
+            .call<dynamic>(payload)
+            .timeout(const Duration(seconds: 6));
+        final data = Map<String, dynamic>.from(result.data as Map);
         final candidate = (data['prompt'] as String?) ?? '';
         final isGenerated = (data['isGenerated'] as bool?) ?? false;
         final fallbackReason = data['fallbackReason'] as String?;

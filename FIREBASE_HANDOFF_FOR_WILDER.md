@@ -1,5 +1,16 @@
 # Firebase Handoff Guide (for Wilder)
 
+> **Status (Dec 3).** The app ships on local storage: `lib/data/local_store.dart`
+> writes check-ins, journal entries, reminders, saved resources and the session
+> to the device, and they survive a restart. Nothing is deployed to Firebase,
+> because the four functions need the Blaze plan and its payment method. The
+> Firebase version of the same layer (`lib/data/firebase_store.dart`, the four
+> functions, the rules and their emulator suite) is written, analysed and
+> passing, but dormant: it only activates after `flutterfire configure`. See
+> [FIREBASE_SETUP.md](FIREBASE_SETUP.md) if that ever changes. The sections below
+> describe the schema and the services, so read them as the contract the local
+> store and the dormant layer both follow.
+
 This frontend was built on branch `aditauqir-front` with **complete mock/local repositories** so all 13 wireframe screens, charts, offline drafts, conflict dialogs, and AI fixed test cases work out of the box.
 
 ## 1. Connect the Firebase Project

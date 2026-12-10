@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-
 /// Mirrors `users/{uid}/reminders/{reminderId}` in Firestore.
 ///
 /// Supports quiet hours and daily cap suppression checks so users do not
@@ -64,7 +62,7 @@ class ReminderItem {
     );
   }
 
-  Map<String, dynamic> toMap({bool serverTimestamp = false}) => {
+  Map<String, dynamic> toMap() => {
         'title': title,
         'localDate': localDate,
         'hour': hour,
@@ -72,7 +70,6 @@ class ReminderItem {
         'enabled': enabled,
         'type': type,
         'repeatDaily': repeatDaily,
-        'updatedAt': serverTimestamp ? FieldValue.serverTimestamp() : DateTime.now(),
       };
 
   factory ReminderItem.fromMap(String id, Map<String, dynamic> map) {

@@ -1,6 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:mental_zen/models/firestore_time.dart';
-
 /// Mirrors `users/{uid}/journal/{entryId}` in Firestore.
 ///
 /// Supports optimistic concurrency via [revision] (detects if another device
@@ -50,15 +47,13 @@ class JournalEntry {
     );
   }
 
-  Map<String, dynamic> toMap({bool serverTimestamp = false}) => {
+  Map<String, dynamic> toMap() => {
         'title': title,
         'body': body,
         'tags': tags.take(maxTags).toList(),
         'revision': revision,
-        'updatedAt': serverTimestamp ? FieldValue.serverTimestamp() : updatedAt,
-        'deletedAt': serverTimestamp
-            ? (deletedAt == null ? null : FieldValue.serverTimestamp())
-            : deletedAt,
+        'updatedAt': updatedAt.toIso8601String(),
+        'deletedAt': deletedAt?.toIso8601String(),
       };
 
   factory JournalEntry.fromMap(String id, Map<String, dynamic> map) {
@@ -69,8 +64,11 @@ class JournalEntry {
       body: (map['body'] as String?) ?? '',
       tags: rawTags.map((e) => e.toString()).take(maxTags).toList(),
       revision: (map['revision'] as num?)?.toInt() ?? 1,
-      updatedAt: parseFirestoreDate(map['updatedAt']) ?? DateTime.now(),
-      deletedAt: parseFirestoreDate(map['deletedAt']),
+      updatedAt: DateTime.tryParse(map['updatedAt']?.toString() ?? '') ??
+          DateTime.now(),
+      deletedAt: map['deletedAt'] != null
+          ? DateTime.tryParse(map['deletedAt'].toString())
+          : null,
     );
   }
 }

@@ -1,6 +1,6 @@
 const { initializeApp } = require("firebase-admin/app");
 const { getAuth } = require("firebase-admin/auth");
-const { getFirestore, Timestamp } = require("firebase-admin/firestore");
+const { getFirestore } = require("firebase-admin/firestore");
 
 process.env.FIREBASE_AUTH_EMULATOR_HOST = "localhost:9099";
 process.env.FIRESTORE_EMULATOR_HOST = "localhost:8080";
@@ -14,6 +14,12 @@ function localDateKey(daysAgo) {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
+}
+
+// the app saves dates as local ISO strings, so match that
+function isoLocal(d) {
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, -1);
 }
 
 async function main() {
@@ -71,7 +77,7 @@ async function main() {
         localDate: dateStr,
         rating: m.rating,
         timezone: "America/New_York",
-        updatedAt: Timestamp.fromDate(dt),
+        updatedAt: isoLocal(dt),
         note: m.note,
       });
     }
@@ -122,7 +128,7 @@ async function main() {
         body: j.body,
         tags: j.tags,
         revision: 1,
-        updatedAt: Timestamp.fromDate(dt),
+        updatedAt: isoLocal(dt),
         deletedAt: null,
       });
     }

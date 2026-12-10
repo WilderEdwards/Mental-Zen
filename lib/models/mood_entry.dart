@@ -1,6 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:mental_zen/models/firestore_time.dart';
-
 /// Mirrors `users/{uid}/moods/{localDate}` in Firestore.
 ///
 /// One rating (integer 1–5) per local calendar date (`YYYY-MM-DD`).
@@ -63,11 +60,11 @@ class MoodEntry {
     );
   }
 
-  Map<String, dynamic> toMap({bool serverTimestamp = false}) => {
+  Map<String, dynamic> toMap() => {
         'localDate': localDate,
         'rating': rating,
         'timezone': timezone,
-        'updatedAt': serverTimestamp ? FieldValue.serverTimestamp() : updatedAt,
+        'updatedAt': updatedAt.toIso8601String(),
         if (note != null && note!.isNotEmpty) 'note': note,
       };
 
@@ -76,7 +73,8 @@ class MoodEntry {
       localDate: (map['localDate'] as String?) ?? docId,
       rating: (map['rating'] as num).toInt().clamp(1, 5),
       timezone: (map['timezone'] as String?) ?? 'America/New_York',
-      updatedAt: parseFirestoreDate(map['updatedAt']) ?? DateTime.now(),
+      updatedAt: DateTime.tryParse(map['updatedAt']?.toString() ?? '') ??
+          DateTime.now(),
       note: map['note'] as String?,
     );
   }
